@@ -448,25 +448,37 @@ def main():
     if args.run_baselines or args.rule_only:
         _run_model("rule_baseline", RuleClinicalBaseline(), is_rule=True)
 
+    def _free_cuda():
+        import gc
+        import torch
+
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
     if not args.rule_only:
         if args.run_baselines:
             base_runner = HFModelRunner(args.base_model, adapter_dir=None, quantization="4bit")
             _run_model("base_1.5b_zeroshot", base_runner)
             del base_runner
+            _free_cuda()
 
             if not args.skip_7b:
                 big_runner = HFModelRunner(args.open_7b_model, adapter_dir=None, quantization="4bit")
                 _run_model("open_7b_zeroshot", big_runner)
                 del big_runner
+                _free_cuda()
 
         if args.adapter_dir.exists():
             ft4 = HFModelRunner(args.base_model, adapter_dir=args.adapter_dir, quantization="4bit")
             _run_model("finetuned_4bit", ft4)
             del ft4
+            _free_cuda()
 
             ft8 = HFModelRunner(args.base_model, adapter_dir=args.adapter_dir, quantization="8bit")
             _run_model("finetuned_8bit", ft8)
             del ft8
+            _free_cuda()
 
     out_file = args.results_dir / "evaluation_summary.json"
     out_file.write_text(json.dumps(all_results, indent=2, ensure_ascii=False), encoding="utf-8")
