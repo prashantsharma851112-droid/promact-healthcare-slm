@@ -1,0 +1,22 @@
+{
+  "indian_100": {
+    "train_rows_checked": 173,
+    "test_rows_checked": 100,
+    "exact_hits": 0,
+    "shingle_hits": 0,
+    "fuzzy_hits": 0,
+    "total_contaminated_train_rows": 0,
+    "is_clean": true,
+    "sample_hits": []
+  },
+  "discharge_eval": {
+    "train_rows_checked": 173,
+    "test_rows_checked": 15,
+    "exact_hits": 0,
+    "shingle_hits": 0,
+    "fuzzy_hits": 0,
+    "total_contaminated_train_rows": 0,
+    "is_clean": true,
+    "sample_hits": []
+  }
+}
