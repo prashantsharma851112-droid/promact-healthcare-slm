@@ -68,21 +68,32 @@ def load_medal_samples(
     """
     from datasets import load_dataset
 
+    _PARQUET_URLS = {
+        "train": "https://huggingface.co/datasets/McGill-NLP/medal/resolve/refs%2Fconvert%2Fparquet/default/partial-train/0000.parquet",
+        "validation": "https://huggingface.co/datasets/McGill-NLP/medal/resolve/refs%2Fconvert%2Fparquet/default/partial-validation/0000.parquet",
+        "test": "https://huggingface.co/datasets/McGill-NLP/medal/resolve/refs%2Fconvert%2Fparquet/default/partial-test/0000.parquet",
+    }
+
     def _open_stream(split: str):
-        try:
-            return load_dataset(
-                "McGill-NLP/medal",
-                split=split,
-                revision="refs/convert/parquet",
-                streaming=True,
-            )
-        except Exception:
-            return load_dataset(
-                "McGill-NLP/medal",
-                split=split,
-                streaming=True,
-                trust_remote_code=True,
-            )
+        canonical = "validation" if split in ("valid", "validation") else split
+        candidates = ["validation", "valid"] if canonical == "validation" else [canonical]
+        for sp in candidates:
+            try:
+                return load_dataset(
+                    "McGill-NLP/medal",
+                    split=sp,
+                    revision="refs/convert/parquet",
+                    streaming=True,
+                )
+            except Exception:
+                pass
+        # Direct Parquet URL stream works across all datasets versions (2.x, 3.x, 4.x+)
+        return load_dataset(
+            "parquet",
+            data_files=_PARQUET_URLS[canonical],
+            split="train",
+            streaming=True,
+        )
 
     def _collect(split: str, target_n: int, seen_hashes: set) -> List[Dict]:
         rows: List[Dict] = []
@@ -117,7 +128,7 @@ def load_medal_samples(
 
     seen: set = set()
     train_rows = _collect("train", train_size, seen)
-    val_rows = _collect("valid", val_size, seen)
+    val_rows = _collect("validation", val_size, seen)
     test_rows = _collect("test", test_size, seen)
     random.Random(seed).shuffle(train_rows)
     return train_rows, val_rows, test_rows
